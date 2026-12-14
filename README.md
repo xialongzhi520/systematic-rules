@@ -1,0 +1,80 @@
+# 系统化规则（systematic-rules）
+
+任何创作任务的规范化管理底座（CodeBuddy / Claude Code 等支持 Agent Skills 的环境可用）。
+
+用于解决创作项目文件杂乱、进度与改动难追踪、Bug 遗漏、AIGC 素材授权与质量失控、多智能体协作越权等问题。当前版本：**v3.7.0**。
+
+## 核心能力
+
+- **语言与命名**：新项目按用户首次发言语言创建并锁定文件夹与文件名；其他语言参考 `zh.json`/`en.json` 现场生成自定义语言包；已有工作文件夹沿用当前文件夹语言、不改名。
+- **需求定制文件夹**：`init --plan <规划.json>` 按用户需求生成文件夹规划，不套固定模板（建模、作文、数学计算、教育视频、RPG/解谜/模拟经营等各类玩法游戏均可定制）。
+- **状态快照与留痕**：文件夹内创作（含接管/继续已有工作文件夹）必写 `state.md`/`state.json` 状态快照；单文件且改动不大时可例外，但文件大或修改多时同样写快照。`change` 自动验证、`locate` 快速定位、`verify`/`audit` 收尾检查。
+- **Bug 闭环**：登记首次出现时间，只有自动验证通过才记录修复时间与修复内容。
+- **AIGC 许可与样张闸门**：使用 AIGC 前必须先询问用户，只有用户明确同意且任务确实需要才可使用（未同意则重新规划）；获批后每个素材族先生成一张样张、自检并获批后再批量。
+- **团队智能体规范**：专属智能体 = 原本负责该项目/模块的智能体；明确专属范围、不可越权、任务与状态快照、Bug 派发、主代理只审核与拼接。
+- **尽早询问与直接简洁**：关键决策在任务开始时一次问清；回答默认直接、简洁、准确。
+- **预算与执行**：预算充足/无上限时允许充分探索、试验、对比、重构与多轮优化；目录整洁；测试构建等默认后台运行。
+- **交付前清理**：先询问用户，同意后先压缩为 zip（过大分卷）并校验，再移入系统回收站（不永久删除）。
+
+## 安装
+
+将本仓库内容放到以下目录（或解压 `systematic-rules.zip`）：
+
+```text
+~/.codebuddy/skills/systematic-rules/
+```
+
+Windows 示例：`C:\Users\<用户名>\.codebuddy\skills\systematic-rules\`
+
+## 快速开始
+
+```text
+# 1. 初始化工作区（首次用户语言 + 需求定制文件夹规划）
+py -3 -X utf8 scripts/workspace.py init <项目根> --name "项目名" --plan "<规划.json>" --lang zh --objective "创作目标与验收范围"
+
+# 2. 扫描并登记工具、配置自动验证
+py -3 -X utf8 scripts/workspace.py tool <项目根> --replace-all --add "文件读写|文件|可用|读写|Read/Write"
+py -3 -X utf8 scripts/workspace.py checks add <项目根> --name "测试" --command "..."
+
+# 3. 修改文件后记录并自动验证
+py -3 -X utf8 scripts/workspace.py change <项目根> --summary "改了什么" --file "<改动文件>"
+
+# 4. 交付前收尾
+py -3 -X utf8 scripts/workspace.py verify <项目根>
+py -3 -X utf8 scripts/workspace.py audit <项目根>
+```
+
+> Windows 上 `python` 不可用时用 `py -3 -X utf8`；其他平台用 `python3`。仅依赖 Python 3.8+ 标准库。
+
+## 目录结构
+
+```text
+systematic-rules/
+├── SKILL.md                    # 技能主文档（硬规则、工作流、命令速查、反模式）
+├── README.md                   # 仓库说明
+├── references/
+│   ├── language-packs.md       # 语言包与文件夹本地化
+│   ├── blueprints.md           # 需求驱动的文件夹规划与演进
+│   ├── snapshot-and-trace.md   # 状态快照、改动记录与自动验证
+│   ├── tool-scan.md            # 工具扫描规范
+│   ├── quality-and-autonomy.md # 质量、授权与交付标准
+│   ├── asset-sample-gate.md    # AIGC 使用许可与素材样张闸门
+│   └── agent-team.md           # 团队智能体协作与交付前清理规范
+├── scripts/
+│   └── workspace.py            # 工作区管理 CLI（init/change/verify/team/cleanup/audit 等）
+└── assets/
+    └── locales/
+        ├── zh.json             # 中文参考模板
+        └── en.json             # 英文参考模板
+```
+
+## 参考文档
+
+- [SKILL.md](SKILL.md)：技能完整规则与工作流
+- [references/language-packs.md](references/language-packs.md)
+- [references/blueprints.md](references/blueprints.md)
+- [references/snapshot-and-trace.md](references/snapshot-and-trace.md)
+- [references/tool-scan.md](references/tool-scan.md)
+- [references/quality-and-autonomy.md](references/quality-and-autonomy.md)
+- [references/asset-sample-gate.md](references/asset-sample-gate.md)
+- [references/agent-team.md](references/agent-team.md)
