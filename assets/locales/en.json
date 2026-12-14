@@ -1,0 +1,523 @@
+{
+  "code": "en",
+  "label": "English",
+  "aliases": [
+    "en",
+    "en-us",
+    "en-gb",
+    "english",
+    "英文",
+    "英语"
+  ],
+  "system_dir": "system",
+  "asset_root": "assets",
+  "sample_dirname": "samples",
+  "months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ],
+  "date_pattern": "{mon} {d}, {y}",
+  "kinds": {
+    "novel": {
+      "label": "Novel",
+      "domains": [
+        {
+          "path": "chapters",
+          "label": "Chapters",
+          "purpose": "Finished main text, organized by volume/chapter (e.g. `vol01/ch001-title.md`); only final text and approved revisions",
+          "not_for": "worldbuilding, character sheets, outlines, discarded drafts, assets"
+        },
+        {
+          "path": "worldbuilding",
+          "label": "Worldbuilding",
+          "purpose": "Geography, history, factions, power/magic systems, items, races, calendars and other world settings; one file per topic, create topic subfolders as needed",
+          "not_for": "finished chapters, main character sheets, raw notes"
+        },
+        {
+          "path": "characters",
+          "label": "Characters",
+          "purpose": "Character profiles; one file per character covering identity, goals, personality, relationships, arc and speech style",
+          "not_for": "finished chapters, general world history, several characters mixed into one file"
+        }
+      ],
+      "optional": [
+        {
+          "path": "outline",
+          "purpose": "Master outline, volume outlines, chapter outlines and beat sheets"
+        },
+        {
+          "path": "drafts",
+          "purpose": "Unfinished drafts, experiments and discarded text, kept apart from chapters"
+        },
+        {
+          "path": "timeline",
+          "purpose": "In-story chronology, event order and calendar conversions"
+        },
+        {
+          "path": "foreshadowing",
+          "purpose": "Setup and payoff tracking for clues and plot threads"
+        },
+        {
+          "path": "assets",
+          "purpose": "References, generated samples and final illustrations (samples go in `{sample}/`)"
+        },
+        {
+          "path": "publishing",
+          "purpose": "Blurbs, copy, covers, publishing records and platform info"
+        }
+      ],
+      "rules": [
+        "`chapters/` holds finished text only; unfinished or discarded drafts go to `drafts/` (register it when needed) and move into `chapters/` only after confirmation and a recorded change.",
+        "Keep `chapters/`, `worldbuilding/` and `characters/` separate; refer to settings or characters by name or link instead of copying sheets into chapters, and update the owning folder when facts change.",
+        "Before delivering a chapter, check: complete plot, no placeholder passages, consistent with prior events and existing settings/characters, no unresolved markers; never mark an unfinished chapter as final.",
+        "One file per character; update the character profile whenever relationships or arcs change. Add new places, factions, rules or items to the matching `worldbuilding/` topic file, creating topic subfolders only when needed.",
+        "Keep chapter numbering and naming consistent (suggested: `vol01/ch001-title.md`); preserve an existing convention and record it in this rule list.",
+        "Name every new folder (including subfolders and sample folders) in the project language ({lang_label}); document exceptions for technical terms or tool-mandated paths in section 6. After every file change, run `workspace.py change` to record it and run automatic verification."
+      ],
+      "pending": [
+        "Set up or sort the first content in `chapters/`, `worldbuilding/` and `characters/`",
+        "Register optional folders such as `outline` or `drafts` as needed and define the first complete deliverable unit (first chapter or volume)"
+      ]
+    },
+    "game": {
+      "label": "Game",
+      "domains": [
+        {
+          "path": "docs",
+          "label": "Design docs",
+          "purpose": "Gameplay, systems, numbers, levels, story, art/audio guidelines and acceptance criteria; one file per topic",
+          "not_for": "executable source code, binary assets, build outputs"
+        },
+        {
+          "path": "src",
+          "label": "Source",
+          "purpose": "Executable game source and runtime code; organized by module, scene or system",
+          "not_for": "asset files, config data, build outputs"
+        },
+        {
+          "path": "data",
+          "label": "Data",
+          "purpose": "Config tables, values, levels, dialogue, items, quests and other data assets; single source of truth read by code",
+          "not_for": "duplicated hard-coded values, scratch notes, binary assets"
+        },
+        {
+          "path": "assets",
+          "label": "Assets",
+          "purpose": "Art, audio, fonts, shaders and other assets; `{sample}/` holds samples awaiting review, finals go in topic subfolders",
+          "not_for": "source code, config tables, unreviewed samples mixed into final folders"
+        },
+        {
+          "path": "tests",
+          "label": "Tests",
+          "purpose": "Automated tests, data validation and acceptance scripts; put enforceable rules here",
+          "not_for": "production runtime code, temporary output"
+        },
+        {
+          "path": "tools",
+          "label": "Tools",
+          "purpose": "Build, export, validation and asset-processing helper scripts",
+          "not_for": "game runtime logic, final assets"
+        }
+      ],
+      "optional": [
+        {
+          "path": "build",
+          "purpose": "Build and export outputs; reproducible, never edited by hand"
+        },
+        {
+          "path": "references",
+          "purpose": "Reference games, competitor breakdowns and external material"
+        },
+        {
+          "path": "release",
+          "purpose": "Store pages, marketing copy and release records"
+        }
+      ],
+      "rules": [
+        "Programmatic rules: anything enforceable by code or data (folder/asset references, data fields, value ranges, core gameplay behavior) must live in `data/` schemas, `tools/` or `tests/` checks and automated tests, not only in prose; update docs, implementation and tests together.",
+        "Folders are boundaries: `docs` (why/what) -> `data` (data) -> `src` (logic) -> `assets` (presentation) -> `tests`/`tools` (verification/build) -> `build` (outputs, registered when needed); never pile files across folders, register new top-level folders with `domain add`.",
+        "Once the stack, engine, run/build/test/verification commands are decided, write them into `{sys}/rules.md` and `README.md` and register automatic checks with `workspace.py checks add`; every deliverable must actually run via the documented commands and pass automatic verification.",
+        "Use matching field names and stable asset IDs across code and data; prefer lowercase ASCII with underscores or hyphens for technical IDs/paths (document exceptions in section 6), avoid spaces and ad-hoc renames; reference assets through one ID/path mapping.",
+        "Single source of truth: values, text, levels and items are maintained only in `data/` and read by code, never copied around; keep source assets, generation notes and exported outputs layered.",
+        "Never deliver an unplayable or incomplete half-product: in the default mode, requested features must be truly implemented, wired, runnable and pass automatic verification; unfinished work must never be reported as done.",
+        "Asset generation follows the sample gate: `{sample}/` holds samples, batch generation starts only after approval; after every change to code, data, docs or assets, run `workspace.py change` to record the affected folders and run automatic verification."
+      ],
+      "pending": [
+        "Confirm game genre, engine/stack, target platform, core gameplay and acceptance criteria",
+        "Decide and actually verify run/build/test commands, write them to `README.md` and rules, and configure checks",
+        "Encode enforceable rules in `data/`, `tools/` and `tests/` and make them pass"
+      ]
+    },
+    "general": {
+      "label": "General creation",
+      "domains": [
+        {
+          "path": "works",
+          "label": "Works",
+          "purpose": "Final deliverables; split by medium (e.g. `works/articles/`, `works/illustrations/`), accepted outputs only",
+          "not_for": "drafts, process files, unreviewed samples, raw source material"
+        },
+        {
+          "path": "settings",
+          "label": "Settings",
+          "purpose": "Themes, worldbuilding, style guides, rules, outlines, specs and acceptance criteria",
+          "not_for": "final outputs, draft piles, raw assets"
+        },
+        {
+          "path": "assets",
+          "label": "Assets",
+          "purpose": "Source references and generated assets; `{sample}/` holds samples, separated from batch finals",
+          "not_for": "final works, settings text, mixing raw assets and finals"
+        },
+        {
+          "path": "process",
+          "label": "Process",
+          "purpose": "Drafts, experiments, intermediate versions and discarded versions; organize by date or version",
+          "not_for": "final deliverables, approved settings"
+        }
+      ],
+      "optional": [
+        {
+          "path": "research",
+          "purpose": "Research notes, excerpts and source records"
+        },
+        {
+          "path": "publishing",
+          "purpose": "Publishing copy, channels, schedule and records"
+        },
+        {
+          "path": "scripts",
+          "purpose": "Generation, validation or batch-processing scripts"
+        }
+      ],
+      "rules": [
+        "Final deliverables go only in `works/`; drafts and intermediate versions in `process/`; raw references and assets in `assets/` with samples separated from batch finals; settings and rules in `settings/`. Keep the four folders separate.",
+        "Every deliverable must be complete, coherent, directly usable and self-checked; unfinished work must not be placed in `works/` as a final product or reported as complete.",
+        "Include version or date in names; final filenames must not carry draft suffixes; keep version history traceable.",
+        "Cross-folder references use links or relative paths only, never full copies; record tool, prompt and source for samples and pass the sample gate before batching.",
+        "Register a new top-level folder with `workspace.py domain add` (purpose and boundary) before storing new media types (video, audio, 3D, merchandise); name every new folder in the project language ({lang_label}).",
+        "After every file change, run `workspace.py change` to record it and run automatic verification; run audit before delivery and handle errors and warnings."
+      ],
+      "pending": [
+        "Define the final format, style and delivery spec",
+        "Set up or sort the first content in `works/`, `settings/`, `assets/` and `process/`",
+        "Register extra folders as needed and define the first complete deliverable unit"
+      ]
+    }
+  },
+  "ui": {
+    "default_authorization": "No waiver or autonomy was granted; default standard mode applies.",
+    "quality_short": {
+      "standard": "Standard mode (aim for better results)",
+      "casual": "Casual mode (explicit waiver granted)"
+    },
+    "autonomy_short": {
+      "confirm": "Confirm with user",
+      "self_direct": "Autonomous (self-research, self-check, self-decide)"
+    },
+    "quality_auth": {
+      "standard": "Standard mode (aim for better results: be rigorous and careful, make the work as complete, accurate and usable as possible; no half-products, placeholders or unfinished features)",
+      "casual": "Casual mode (user explicitly allowed drafts or simplified output; still label honestly)"
+    },
+    "autonomy_auth": {
+      "confirm": "Confirm with user (key preferences, folder plan, sample viewing, team and cleanup are asked up front in one batch when possible)",
+      "self_direct": "Autonomous (research, inspect, decide and proceed without asking the user for suggestions)"
+    },
+    "status": {
+      "in_progress": "In progress",
+      "blocked": "Blocked",
+      "completed": "Completed"
+    },
+    "gate": {
+      "sample_generated": "Sample generated, awaiting self-review",
+      "sample_failed": "Sample failed or reset, new sample required",
+      "sample_passed": "Self-review passed, awaiting viewing decision or approval",
+      "batch_authorized": "Approved, batch generation allowed",
+      "batch_completed": "Batch completed and spot-checked",
+      "abandoned": "Abandoned (must restart the sample gate)"
+    },
+    "verify_passed": "Passed",
+    "verify_failed": "Failed",
+    "verify_timeout": "Timed out",
+    "check_status": {
+      "passed": "Passed",
+      "failed": "Failed",
+      "timeout": "Timed out"
+    },
+    "approval_user": "User approved",
+    "approval_self": "Self-approved",
+    "fix_change_summary": "Fix {id}: {title}",
+    "readme": {
+      "link_state": "State snapshot",
+      "link_rules": "Rulebook",
+      "link_tools": "Tool inventory",
+      "link_project": "Machine-readable config",
+      "type": "Type",
+      "entry": "Management entry",
+      "nav": "Folder map",
+      "rules_title": "Working agreement",
+      "rules": [
+        "Create only inside the owning folder and reference across folders; register any new top-level folder with `domain add`. Name every new folder and file in the project language ({lang_label}, fixed to the user's first-message language; later language switches do not rename anything).",
+        "After changing work files, run `change` to record the change and run automatic verification; use `snapshot` for plan/list updates; read `{sys}/state.md` before starting or resuming.",
+        "Run `audit` before delivery and handle errors and warnings; aim for better results with rigor and care, and never deliver half-products; answer the user directly and concisely, and ask for user decisions up front when possible."
+      ],
+      "domains_headers": [
+        "Folder",
+        "Purpose"
+      ]
+    },
+    "rules_md": {
+      "title": "Rulebook",
+      "intro": [
+        "This file is the project rulebook: systematic-rules only maintains the AUTO marker blocks; everything else is extended by hand; do not delete the markers.",
+        "Machine-readable config: `{sys}/project.json`; current snapshot: `{sys}/state.md`; history: `{sys}/changelog.jsonl`.",
+        "After adjusting rules, update this file and run `workspace.py snapshot` to leave a trace."
+      ],
+      "s1_title": "1. Authorization and quality bar",
+      "s1_body": [
+        "- Definition of Done:",
+        "  - Complete: everything the user asked for is done, with no placeholders, unimplemented features, missing chapters or missing resources.",
+        "  - Coherent: consistent with existing settings, rules, style and data; cross-folder references resolve.",
+        "  - Usable: the game runs and passes automatic verification; fiction or articles read smoothly; assets meet specs and pass the sample gate.",
+        "  - Verified: actually run, read or inspected; `workspace.py audit <root>` reports no errors before delivery.",
+        "  - Traced: change records, snapshot and changelog are current and artifact registrations are valid; unfinished items are listed honestly as pending or blocked.",
+        "- Aim for better results: work rigorously and carefully, making the result as complete, accurate and usable as possible. Nobody can guarantee perfection and there is no universal standard for it, so never claim \"perfect\" — pursue the better result achievable under current conditions. Never deliver half-products by default; switch to casual mode only when the user explicitly waives completeness (e.g. \"casual\", \"quick draft\", \"doesn't need to be complete\"), and still label the state honestly.",
+        "- Phrases such as \"use your own judgement\", \"create freely\", \"don't ask me\" only grant autonomy (self-direct mode): research, inspect, decide and continue without asking for suggestions. They do not lower quality unless the user also explicitly waives completeness.",
+        "- Answer the user directly and concisely by default; do not volunteer long explanations, background or extra analysis unless the user explicitly asks for detail. Ask for user decisions as early as possible, ideally in one batch at the start with recommended defaults, because the user may not be watching the screen mid-task; obtain explicit user consent before cleaning fragment/test files.",
+        "- When the user has stated that the token budget is sufficient or unlimited, treat the budget as confirmed: full creative exploration, technical experiments, comparison of options, code refactoring and multiple rounds of optimization are allowed until the work reaches a high standard. A sufficient budget does not mean meaningless repetition — every investment must serve the final result; do not make conservative choices just to save time or quota, try boldly and iterate boldly.",
+        "- Keep directories tidy when installing software, saving screenshots or generating other files: prefer the current project folder and designated dedicated directories, never scatter files around. Tests, builds and other operations suitable for background execution should run in the background by default without grabbing foreground windows or interrupting the user; if a window must be opened, place it at the very side without stealing system focus.",
+        "- If the user hands you a single file and did not ask you to reorganize the folder content, inspect only that file, do not read other files in the folder, and never reorganize or modify them on your own; however, if that file is very large or requires many edits (multiple rounds), still keep state snapshots (you may run `workspace.py init --adopt` in that file's folder and operate only on that file) to avoid misremembering edits and content."
+      ],
+      "domains_headers": [
+        "Folder",
+        "Purpose",
+        "Do not put here"
+      ],
+      "s2_title": "2. Folder ownership and boundaries (do not mix)",
+      "s2_optional_title": "Optional folders to register when needed (do not pre-create empty folders)",
+      "optional_item": "- `{path}`: {purpose}",
+      "optional_none": "- No presets; register new folders when the work requires them.",
+      "s2_after_optional": [
+        "- Split a folder with subfolders when needed; subfolders do not need individual registration. Register every new top-level folder with `workspace.py domain add` before writing files into it.",
+        "- Keep the root clean: only entry files (such as `README.md`) and folders. Register tool-mandated root files with `workspace.py allow-root`.",
+        "- Cross-folder references use links or IDs only; never copy whole chapters, settings, character sheets, data or assets across folders, and never edit outside a folder's boundary.",
+        "- When existing categories no longer fit: register a new folder or redefine boundaries, sync this table and `{sys}/project.json`, move files, then record the change with `workspace.py change` and run automatic verification.",
+        "- In a new project, every new folder and file (including subfolders, sample folders and module folders) must be named in the project language ({lang_label}), locked to the language of the user's first message, so later messages in other languages never change existing or new file/folder names. If the working folder already has content and the user did not ask for reorganization, do not rename existing folders/files: name new folders and files in the language already used by the current folder (initialize the adopted project in that language). Document exceptions for proper nouns, engine or toolchain-mandated directories in section 6.",
+        "- When the working folder already has content, inspect what is there and how far it has progressed: if it is a half-finished work, continue creating per the user's request without renaming existing folders and keep new items in the current folder's language; only when the user explicitly asks for reorganization, briefly inspect the existing files first, then ask whether the language should change and how to reorganize, giving realistic recommendations based on the current state (avoid plans that are more troublesome, worse in result, or slower)."
+      ],
+      "s3_title": "3. Folder-specific rules",
+      "s4_title": "4. Tools and assets",
+      "s4_body": [
+        "- Before creating anything, scan the tools and skills actually available (image generation, image viewing, documents, search, browser, code execution, tests) and register them in `{sys}/tools.md`; never assume an unconfirmed tool exists, use real fallbacks when something is missing.",
+        "- Re-scan when the toolset changes, when entering a new phase or when handling a new asset type for the first time.",
+        "- Before using any AIGC capability (generating images/photos, video, audio, 3D models, etc.) you must ask the user whether AIGC may be used; use it only when the user explicitly agrees and the task truly needs it. If the task needs AIGC but the user has not agreed, re-plan with a feasible non-AIGC approach and record the decision (`self_direct` autonomy is not AIGC consent).",
+        "- If you have AIGC capabilities and need to generate photos, videos, models or similar content, generate one sample first before batch generation: create 1 sample per asset family and inspect it yourself to confirm it meets the requirements; confirm with the user whether they want to view the sample; batch only after the sample passes, then spot-check and record the batch.",
+        "- Store samples in the dedicated sample folder (e.g. `{sample}/`), never mixed into final folders; record tool, prompt, parameters and source."
+      ],
+      "s5_title": "5. State snapshot, change records and automatic verification",
+      "s5_body": [
+        "- After every change to work files, immediately run `workspace.py change <root> --summary \"what changed\" --file <changed file> [--folder <folder>] [--bug-fix BUG-001]`: it records the time, summary, folders, files and automatically runs the structural audit plus project checks; failed verification is recorded honestly and exits non-zero. Use `workspace.py snapshot` only for plan, list or artifact updates.",
+        "- The snapshot `{sys}/state.md` is the entry point for locating changes by time: it contains reverse-chronological changes (what, folders, files, verification), open bugs, fixed bugs (with first-seen and fixed times), the latest automatic verification and a folder/file locator index. Check the snapshot first, then narrow down with `workspace.py locate <root> <keywords>` and read only the relevant files and sections.",
+        "- When a bug is found, register it immediately with `workspace.py bug add <root> --title \"...\" --file <file> [--found-at \"YYYY-MM-DD HH:MM\"]` to record when it first appeared and where; fix it with `bug fix` or `change --bug-fix`. Only a passing automatic verification records the fixed time and what was fixed; the first-seen time is always preserved.",
+        "- Configure project verification commands with `workspace.py checks add <root> --name \"tests\" --command \"...\"`; `change`, `bug fix` and `verify` all run the structural audit and these commands. Run `workspace.py audit <root>` before delivery; never claim completion with errors or open bugs in standard completed state.",
+        "- Update snapshot, bug list and changelog through commands only: never hand-edit `state.md`/`state.json`/`bugs.json`, never rewrite `changelog.jsonl`; after renaming or deleting files, clear stale artifact entries with `snapshot --forget-artifact <old path>`.",
+        "Whenever you create inside a folder (including adopting or continuing an existing work folder), you must keep state snapshots: run `workspace.py init` or `init --adopt` to set up the workspace and record existing progress, then use `change` for file edits and `snapshot` for plans and lists — never rely on chat memory alone.",
+        "Team collaboration and cleanup: for high-demand or large tasks, use the agent team after confirming complete requirements and the available asset/token budget; register roles, exclusive scopes, tasks, bugs and per-agent status snapshots with `workspace.py team`. A dedicated agent is the agent originally responsible for that module/project (e.g. gameplay design or code): when the lead finds gameplay, code or a module result unsatisfactory, send it back to that responsible agent to redesign or fix — never edit it yourself. Agents must never read or modify files outside their scope; the lead only reviews and integrates. Ask the user before cleaning fragment/test files (preferably ask up front at the start and record the answer); only after confirmation compress them into one archive (or split parts if too large) and move the archive(s) to the Recycle Bin; if the user stays silent, do not clean up."
+      ],
+      "s6_title": "6. Project-specific rules (extend continuously)",
+      "s6_body": [
+        "- As soon as naming details, engine/language conventions, voice, number rules, acceptance items or prohibitions are decided, append them here and record the update with `workspace.py snapshot --note \"rule update: ...\"`."
+      ],
+      "auth_basis": "Authorization basis"
+    },
+    "tools_md": {
+      "title": "Tool inventory",
+      "scanned_at": "Scanned at",
+      "not_scanned": "Not scanned yet",
+      "intro": [
+        "This inventory records only tools and capabilities actually confirmed in the current environment; mark as available only with evidence from the tool list, skill list or a real call. Never assume an unconfirmed tool exists.",
+        "Re-scan and update when the toolset changes, when entering a new phase or when handling a new asset type for the first time: `workspace.py tool <root> --replace-all --add \"name|category|status|purpose|note\"`."
+      ],
+      "headers": [
+        "Name",
+        "Category",
+        "Status",
+        "Purpose",
+        "Note"
+      ],
+      "empty": [
+        "(none yet)",
+        "-",
+        "Not scanned",
+        "Scan and register before creating",
+        "-"
+      ]
+    },
+    "state_md": {
+      "title": "State snapshot",
+      "meta_project": "Project",
+      "meta_revision": "Revision",
+      "meta_updated": "Updated",
+      "meta_quality": "Quality mode",
+      "meta_autonomy": "Autonomy",
+      "meta_phase": "Phase",
+      "meta_status": "Status",
+      "current_summary": "Current summary",
+      "objective": "Objective",
+      "objective_missing": "(Not set yet: define the objective and acceptance scope before creating)",
+      "changes": "Changes by time",
+      "changes_note": "Latest {n} changes, newest first; full history in state.json and changelog.jsonl, or search it with the locate command.",
+      "changes_none": "(No change records yet; after editing work files, run change to record and auto-verify)",
+      "table_id": "ID",
+      "table_time": "Time",
+      "table_change": "Change",
+      "table_folders": "Folders",
+      "table_files": "Files",
+      "table_verify": "Auto verification",
+      "table_bugs": "Bugs",
+      "bug_fixed_mark": "fixed",
+      "bug_failed_mark": "verification failed",
+      "bugs_open": "Open bugs",
+      "bugs_open_none": "(No open bugs)",
+      "bugs_open_note": "{n} open bug(s). Fix with bug fix or change --bug-fix; the fixed time is recorded only after automatic verification passes.",
+      "bugs_fixed": "Fixed bugs (first-seen and fixed time)",
+      "bugs_fixed_none": "(No fixed bugs yet)",
+      "table_bug_id": "Bug ID",
+      "table_bug_first_seen": "First seen",
+      "table_bug_fixed_at": "Fixed at",
+      "table_bug_title": "Problem",
+      "table_bug_where": "Folders/files",
+      "table_bug_fix": "Fixed problem and fix",
+      "table_bug_verify": "Verification",
+      "table_bug_severity": "Severity",
+      "fixed_prefix": "Fixed: ",
+      "verification": "Latest automatic verification",
+      "verification_none": "(No automatic verification yet; change runs it after edits, or run verify at any time)",
+      "verification_at": "Verified at",
+      "verification_result": "Result",
+      "verification_audit": "Structural audit",
+      "verification_checks": "Project checks",
+      "audit_summary": "{errors} error(s), {warnings} warning(s)",
+      "checks_none": "(No project checks configured; add them with workspace.py checks add)",
+      "file_index": "File locator index",
+      "file_index_note": "Work files grouped by folder with last modification time, registration status and linked open bugs; check this table and the change records before editing, and read only the relevant files and sections.",
+      "file_index_none": "(No work files yet)",
+      "file_index_more": "{n} more file(s) not listed here; use the locate command or open the folder directly.",
+      "file_folder_meta": "`{path}` ({count} file(s)) — {purpose}",
+      "table_file": "File",
+      "table_mtime": "Last modified",
+      "table_artifact_status": "Registered as",
+      "table_open_bugs": "Open bugs",
+      "completed": "Completed",
+      "in_progress": "In progress",
+      "pending": "Pending",
+      "blocked": "Blocked",
+      "next_steps": "Next steps",
+      "decisions": "Key decisions",
+      "open_questions": "Open questions",
+      "artifacts": "Artifact registry",
+      "artifacts_none": "(No artifacts registered yet)",
+      "artifact_path": "File/folder",
+      "artifact_status": "Status",
+      "artifact_updated": "Updated",
+      "gate": "Asset sample gate",
+      "gate_none": "(No asset families registered yet)",
+      "table_family": "Asset family",
+      "table_gate_status": "Gate status",
+      "table_sample": "Current sample",
+      "table_round": "Round",
+      "table_approval": "Approval",
+      "tools": "Tool scan",
+      "tools_not_scanned": "Not scanned yet. Scan and register available tools before creating (workspace.py tool).",
+      "tools_scanned_at": "Scanned at",
+      "tools_count": "Registered tools",
+      "recent_progress": "Recent progress",
+      "progress_limit_note": "Latest {n} entries; full log in changelog.jsonl",
+      "none": "(none)",
+      "team": "Agent team and task snapshots",
+      "team_none": "(No agent team enabled yet)",
+      "team_requirements": "Requirements complete",
+      "team_budget": "Asset/token budget confirmed",
+      "team_budget_note": "Budget note",
+      "team_yes": "Yes",
+      "team_no": "No",
+      "team_agents": "Agents and exclusive scopes (no cross-access)",
+      "table_agent_id": "Agent",
+      "table_agent_role": "Role",
+      "table_agent_scope": "Exclusive scope",
+      "team_tasks": "Tasks and latest status snapshots",
+      "team_task_none": "(No tasks yet)",
+      "table_task_id": "Task",
+      "table_task_title": "Title",
+      "table_task_agent": "Owner",
+      "table_task_status": "Status",
+      "table_task_snapshot": "Latest status snapshot",
+      "team_bug_routes": "Bug routing",
+      "team_bug_none": "(No bugs routed yet)",
+      "team_status": {
+        "assigned": "Assigned",
+        "in_progress": "In progress",
+        "review": "In review",
+        "blocked": "Blocked",
+        "changes_requested": "Changes requested",
+        "done": "Done"
+      }
+    },
+    "progress": {
+      "init": "Workspace initialized (type: {kind}; quality mode: {quality}; autonomy: {autonomy})",
+      "snapshot_refresh": "State snapshot refreshed",
+      "domain_add": "Folder registered: {path} — {purpose}",
+      "domain_update": "Folder definition updated: {path} — {purpose}",
+      "mode_change": "Authorization updated: quality mode={quality}; autonomy={autonomy}; basis: {evidence}",
+      "tool_scan": "Tool scan: {count} registered ({names})",
+      "allow_root": "Root file allowed: {pattern} — {reason}",
+      "gate_sample": "Asset family \"{family}\" round {round} sample: {path}",
+      "gate_review_pass": "Asset family \"{family}\" round {round} sample self-review passed: {notes}",
+      "gate_review_fail": "Asset family \"{family}\" round {round} sample self-review failed: {notes}",
+      "gate_approve": "Asset family \"{family}\" sample approved ({via}): {evidence}",
+      "gate_batch_done": "Asset family \"{family}\" batch completed ({count}) and spot-checked: {checked}",
+      "gate_reset": "Sample gate reset for asset family \"{family}\": {reason}",
+      "gate_abandon": "Sample gate abandoned for asset family \"{family}\": {reason}",
+      "change_passed": "Change {id} recorded: {summary} (auto verification passed)",
+      "change_failed": "Change {id} recorded: {summary} (auto verification failed)",
+      "verify_passed": "Automatic verification passed",
+      "verify_failed": "Automatic verification failed",
+      "bug_add": "Open bug {id} registered: {title} (first seen: {first_seen})",
+      "bug_reopen": "Bug {id} reopened: {reason}",
+      "checks_add": "Verification check registered: \"{name}\"",
+      "checks_remove": "Verification check removed: \"{name}\"",
+      "team_config": "Team config: requirements complete={requirements}; budget confirmed={budget}; note: {note}",
+      "team_agent_add": "Agent registered: {agent} ({role}); exclusive scope: {scopes}",
+      "team_task_add": "Task {id} \"{title}\" assigned to {agent}; scope: {scopes}",
+      "team_snapshot": "Agent {agent} updated {task} status snapshot: {summary}",
+      "team_task_status": "Task {id} status set to {status}: {note}",
+      "team_bug_assign": "Bug {bug} routed to {agent} ({task})"
+    },
+    "artifact_default_status": "updated",
+    "adopt_dir_purpose": "Adopted existing folder; clarify purpose and boundary in the rulebook",
+    "adopt_dir_not_for": "Not declared (clarify; do not mix unrelated files before that)",
+    "adopted_file_reason": "Adopted existing file",
+    "init": {
+      "phase": "Startup",
+      "summary_objective": "Workspace initialized; after the tool scan, proceed with the first complete deliverable unit according to the rules.",
+      "summary_no_objective": "Workspace initialized; scan available tools and define the objective before creating.",
+      "pending_tool_scan": "Scan available tools and register them in `{sys}/tools.md`",
+      "pending_objective_missing": "Define the objective, scope and acceptance criteria",
+      "pending_objective_refine": "Break the objective into acceptable deliverable units and completion criteria",
+      "question_objective": "What are the creative objective, scope and acceptance criteria?",
+      "next_tool_scan": "Scan and register available tools (do not start substantive work before this)",
+      "next_objective": "Define the objective, acceptance criteria and first complete deliverable unit",
+      "next_unit": "Create the first complete deliverable unit in the proper folders, record it with change and run automatic verification"
+    }
+  }
+}
