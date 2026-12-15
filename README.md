@@ -2,13 +2,14 @@
 
 任何创作任务的规范化管理底座（CodeBuddy / Claude Code 等支持 Agent Skills 的环境可用）。
 
-用于解决创作项目文件杂乱、进度与改动难追踪、Bug 遗漏、AIGC 素材授权与质量失控、多智能体协作越权等问题。当前版本：**v3.7.0**。
+用于解决创作项目文件杂乱、进度与改动难追踪、Bug 遗漏、AIGC 素材授权与质量失控、多智能体协作越权等问题。当前版本：**v3.9.0**。
 
 ## 核心能力
 
+- **新对话首次启用与能力扫描**：每个新对话第一次回复就启用本技能（只做概念解释、不产出作品或文件的问答不启用）；创作前先扫描当前已启用且可用的插件、工具、Skill、连接器与运行环境，确认后续可用的选择；同一对话启用过一次后按情况继续使用。
 - **语言与命名**：新项目按用户首次发言语言创建并锁定文件夹与文件名；其他语言参考 `zh.json`/`en.json` 现场生成自定义语言包；已有工作文件夹沿用当前文件夹语言、不改名。
 - **需求定制文件夹**：`init --plan <规划.json>` 按用户需求生成文件夹规划，不套固定模板（建模、作文、数学计算、教育视频、RPG/解谜/模拟经营等各类玩法游戏均可定制）。
-- **状态快照与留痕**：文件夹内创作（含接管/继续已有工作文件夹）必写 `state.md`/`state.json` 状态快照；单文件且改动不大时可例外，但文件大或修改多时同样写快照。`change` 自动验证、`locate` 快速定位、`verify`/`audit` 收尾检查。
+- **状态快照与留痕**：文件夹内创作（含接管/继续已有工作文件夹）必写 `state.md`/`state.json` 状态快照；单文件且改动不大时可例外，但文件大或修改多时同样写快照。`change` 自动验证、`locate` 快速定位、`verify`/`audit` 收尾检查；提供 [状态快照模板](references/state-snapshot-template.md)（按文件登记状态与 Bug/修复/清理时间线）。
 - **Bug 闭环**：登记首次出现时间，只有自动验证通过才记录修复时间与修复内容。
 - **AIGC 许可与样张闸门**：使用 AIGC 前必须先询问用户，只有用户明确同意且任务确实需要才可使用（未同意则重新规划）；获批后每个素材族先生成一张样张、自检并获批后再批量。
 - **团队智能体规范**：专属智能体 = 原本负责该项目/模块的智能体；明确专属范围、不可越权、任务与状态快照、Bug 派发、主代理只审核与拼接。
@@ -56,6 +57,7 @@ systematic-rules/
 │   ├── language-packs.md       # 语言包与文件夹本地化
 │   ├── blueprints.md           # 需求驱动的文件夹规划与演进
 │   ├── snapshot-and-trace.md   # 状态快照、改动记录与自动验证
+│   ├── state-snapshot-template.md # 状态快照模板（文件登记 + 逐文件 Bug/修复时间线）
 │   ├── tool-scan.md            # 工具扫描规范
 │   ├── quality-and-autonomy.md # 质量、授权与交付标准
 │   ├── asset-sample-gate.md    # AIGC 使用许可与素材样张闸门
@@ -74,6 +76,7 @@ systematic-rules/
 - [references/language-packs.md](references/language-packs.md)
 - [references/blueprints.md](references/blueprints.md)
 - [references/snapshot-and-trace.md](references/snapshot-and-trace.md)
+- [references/state-snapshot-template.md](references/state-snapshot-template.md)
 - [references/tool-scan.md](references/tool-scan.md)
 - [references/quality-and-autonomy.md](references/quality-and-autonomy.md)
 - [references/asset-sample-gate.md](references/asset-sample-gate.md)
