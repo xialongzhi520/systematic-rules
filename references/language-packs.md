@@ -16,8 +16,10 @@
 
 | 文件 | 语言 | `--lang` 代码/别名 | 系统管理文件夹 | 素材根文件夹 | 样张文件夹（`sample_dir`） |
 | --- | --- | --- | --- | --- | --- |
-| `zh.json` | 中文 | `zh`、`zh-CN`、`中文`、`汉语`、`chinese` | `系统管理/` | `素材/` | `素材/样张/` |
-| `en.json` | English | `en`、`en-US`、`English`、`英文` | `system/` | `assets/` | `assets/samples/` |
+| `zh.json` | 中文 | `zh`、`zh-cn`、`zh-hans`、`中文`、`汉语`、`简体中文`、`chinese` | `系统管理/` | `素材/` | `素材/样张/` |
+| `en.json` | English | `en`、`en-us`、`en-gb`、`English`、`英文`、`英语` | `system/` | `assets/` | `assets/samples/` |
+
+> 完整别名以 `assets/locales/*.json` 的 `aliases` 字段为准（大小写不敏感）；上表为常用写法。
 
 - 内置**不再预置**日语、法语等其他语言包。用户使用中文或英文时直接传 `--lang zh` / `--lang en`。
 - 用户使用其他任何语言（日语、法语、韩语、德语、西班牙语、俄语、阿拉伯语……）时，**参考 `zh.json` 或 `en.json` 现场生成该语言的自定义语言包**，再用 `--lang <代码> --lang-pack <语言包.json>` 初始化。详见第四节。

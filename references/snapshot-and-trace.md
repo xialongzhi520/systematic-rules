@@ -20,7 +20,7 @@
 | `state.json` | 机器可读的当前快照：修订号、时间、阶段、摘要、各类清单、产物登记、**改动记录 `changes`**、**最近自动验证 `last_verification`**、工具扫描、进度留痕 | 所有写状态命令经 `refresh()` 统一更新 |
 | `state.md` | 由 `state.json + project.json + bugs.json + asset_gate.json + team.json` 与当前文件系统渲染的可读快照，是定位改动的第一入口（含团队智能体与任务快照区块） | `refresh()` 自动渲染，禁止手工改 |
 | `bugs.json` | Bug 清单：未修复/已修复、首次出现时间、位置、修复记录与历史、派发对象（`assignee`/`task_id`） | `bug add` / `bug fix` / `bug reopen` / 带 `--bug-fix` 的 `change` / `team bug assign` |
-| `asset_gate.json` | 素材样张闸门登记（素材族、轮次、样张、自检、批准、批量、历史） | `gate` 命令 |
+| `asset_gate.json` | 素材样张闸门登记（素材族、轮次、样张、自检、批准、批量、历史） | `init` 创建空闸门；`gate` 命令更新 |
 | `team.json` | 团队配置（需求/预算确认）、智能体与专属范围、任务与智能体状态快照、Bug 派发记录 | `team config/agent/task/snapshot/bug` 命令 |
 | `rules.md` | 项目规则总表；`AUTO:AUTH`、`AUTO:DOMAINS` 区块自动维护，其余手工持续增补 | 脚本维护自动区块；作者增补其余章节 |
 | `tools.md` | 由快照中工具扫描结果渲染的工具清单 | `tool` 命令 |
@@ -40,8 +40,8 @@
 5. **已修复的 Bug（含出现时间与修复时间）**：Bug 编号、首次出现时间、修复时间、已修复问题与修复内容（附改动编号）、验证结果。呈现形式如：`2026年12月15日 已修复：第二章时间线与第一章冲突 —— 补完第二章并修正时间线（CHG-0004）`，并与首次出现时间 `2026年12月10日 21:15` 同列。
 6. **最近一次自动验证**：验证时间、结果、结构审计错误/警告数、项目检查的逐项结果（命令名、通过/失败/超时、退出码）。
 7. **文件定位索引**：按已登记文件夹分组，列出每个作品文件的相对路径、最后修改时间、产物登记状态、关联的未修复 Bug ID（按项目语言渲染）。默认最多列出 200 个文件；超出时提示用 `locate` 或直接查看；生成产物文件夹（如 `构建/`、`build/`）与隐藏/缓存目录不列入索引。修改任何文件前先看这里。
-8. **团队智能体与任务快照**：需求/预算确认状态、智能体与专属范围表（不可越权）、任务与最新状态快照表（任务、内容、负责智能体、状态、最新快照时间+摘要+下一步+阻塞）、Bug 派发表；未启用团队时显示“尚未启用团队智能体”。数据源为 `team.json`，由 `team` 命令自动刷新。
-9. **清单与登记**：已完成、进行中、待办、阻塞、下一步、关键决策、待确认问题、产物登记、素材样张闸门、工具扫描、最近 10 条进度留痕（完整见 changelog）。
+8. **清单**：已完成、进行中、待办、阻塞、下一步、关键决策、待确认问题（各自独立小节）。
+9. **产物登记、素材样张闸门、团队智能体与任务快照、工具扫描、最近 10 条进度留痕**（按此顺序排列，完整见 changelog）。团队区块含需求/预算确认状态、智能体与专属范围表（不可越权）、任务与最新状态快照表（任务、内容、负责智能体、状态、最新快照时间+摘要+下一步+阻塞）、Bug 派发表；未启用团队时显示“尚未启用团队智能体”。数据源为 `team.json`，由 `team` 命令自动刷新。
 
 ### 几分钟内定位到要改的文件
 
@@ -181,7 +181,7 @@ workspace.py locate <项目根> 关键词1 [关键词2 ...] [--limit 30] [--json
   - 中文：`2026年12月15日 01:02`
   - 英文：`Dec 15, 2026 01:02`
   - 其他语言：由参考模板生成的自定义语言包通过 `date_pattern` 与 `months` 定义（如韩语 `2026년 12월 15일 01:02`）；未定义时继承英文。
-- `--found-at` 支持 `YYYY-MM-DD HH:MM`、`YYYY-MM-DD`、`YYYY年M月D日 HH:MM` 或完整 ISO 8601；不能晚于当前时间。
+- `--found-at` 支持 `YYYY-MM-DD HH:MM`、`YYYY-MM-DD`、`YYYY年M月D日 HH:MM` 或完整 ISO 8601；不能晚于当前时间（允许约 60 秒时钟容差）。
 - 固定机器文件名（`project.json`、`state.md`、`team.json` 等）不翻译；所有文件夹名、文件名与生成文档文案按首次用户语言适配并锁定（见 `language-packs.md`）。
 
 ## 五、命令使用细则
@@ -193,7 +193,7 @@ workspace.py change <项目根> --summary "改了什么" [--file <文件>]... [-
 ```
 
 - `--summary` 必填；至少通过 `--file`、`--folder` 或 `--artifact` 指明位置（若只传 `--bug-fix`，自动沿用该 Bug 登记的文件/文件夹）。
-- `--file` 必须存在且位于已登记文件夹内；自动推导其顶层文件夹加入 `folders`。`--folder` 也可显式指定已登记文件夹或系统管理文件夹。
+- `--file` 必须存在，且位于已登记文件夹内（自动推导其顶层文件夹加入 `folders`）或为已登记的根目录文件（`root_files_allowed`，如单文件大文件任务，不会推导出额外文件夹）。`--folder` 也可显式指定已登记文件夹或系统管理文件夹。
 - `--artifact` 同时登记/更新产物（与 `snapshot --artifact` 相同规则）；其顶层文件夹也加入 `folders`。
 - `--bug-fix` 指定的 Bug 必须存在且未修复；验证通过则登记修复；失败则保持未修复并追加 `fix_failed` 历史。`--bug-fix` 可重复以一次修复多个 Bug。
 - 成功后退出 0；验证失败退出 1（但改动记录、验证失败结果、失败尝试均已写入快照与 changelog，便于定位与重试）。修正后重新运行 `change` 或 `bug fix`。
@@ -270,28 +270,32 @@ workspace.py snapshot <项目根> [--phase ...] [--status in_progress|blocked|co
 
 | 代码 | 含义 | 修复 |
 | --- | --- | --- |
-| `E_SNAPSHOT_STALE` | 内容文件或系统管理文件（`project.json`、`rules.md`、`bugs.json`、`asset_gate.json`、`team.json`）在快照更新后被修改 | 运行 `change`（若改的是作品文件）或 `verify`/`snapshot` 刷新 |
+| `E_SNAPSHOT_STALE` | 内容文件（含已登记的根目录文件；生成产物目录与隐藏/缓存目录不计）或系统管理文件（`project.json`、`rules.md`、`bugs.json`、`asset_gate.json`、`team.json`）在快照更新后被修改 | 运行 `change`（若改的是作品文件）或 `verify`/`snapshot` 刷新 |
 | `E_STATE_MD_MISMATCH` | `state.md` 与 `state.json`、`team.json` 及文件索引的渲染结果不一致（手改了 state.md，或文件增删改后未刷新） | 运行 `verify` 或 `change`/`snapshot`/`team` 命令重新渲染；不要手改 state.md |
-| `E_TOOLS_MD_MISMATCH` | `tools.md` 与快照工具扫描不一致 | 用 `tool` 命令重新登记 |
+| `E_TOOLS_MD_MISMATCH` | `tools.md` 与快照工具扫描不一致（`verify`/`change` 也会检查） | 用 `tool` 命令重新登记 |
 | `E_TRACE_MISMATCH` / `E_TRACE_EMPTY` / `E_TRACE_BAD` | changelog 记录与快照 revision/时间不一致、为空或末行非法 | 用会刷新状态的命令（如 `verify`）重新同步；末行损坏时修复为合法历史，不要删除全部历史 |
 | `E_ARTIFACT_MISSING` | 产物登记路径已不存在或非法（重命名/删除后未更新） | `snapshot --forget-artifact <旧路径> --artifact <新路径>#状态` 后刷新 |
 | `W_VERIFICATION_STALE` / `E_VERIFICATION_STALE_ON_COMPLETE` | 内容文件在上次自动验证之后新增/修改，或从未验证；标准模式下状态为“已完成”时升级为错误 | 运行 `change`（改文件时）或 `verify` |
 | `W_VERIFICATION_FAILED` / `E_VERIFICATION_FAILED_ON_COMPLETE` | 最近一次自动验证未通过；标准模式下状态为“已完成”时升级为错误 | 查看 `state.md` 最近验证/`state.json.last_verification` 的错误与失败检查输出，修正后 `verify` 或 `change` |
 | `E_TOOL_SCAN_MISSING` | 尚未登记工具扫描 | 先实际扫描，再 `tool --add ...` 登记 |
 | `E_PLACEHOLDER` / `W_PLACEHOLDER` | 检测到 TODO/FIXME/TBD/待补/占位符等标记（标准模式为错误，随意模式为警告；草稿/样张/构建等跳过目录除外） | 补完内容并再次验证；确为随意草稿时按授权用 `mode --mode casual --evidence "..."` |
-| `E_OPEN_BUGS_ON_COMPLETE` | 标准模式下状态为“已完成”但仍有未修复 Bug | 修复并通过自动验证（`bug fix` / `change --bug-fix`），或经用户明确授权调整状态/模式 |
-| `W_OPEN_BUGS` | 还有未修复 Bug（非完成状态或随意模式） | 修复并验证或记录处理计划；`--strict` 下警告也失败 |
+| `E_OPEN_BUGS_ON_COMPLETE` | 标准模式下状态为“已完成”但仍有未修复 Bug（`change`/`verify` 与 `audit` 都会报） | 修复并通过自动验证（`bug fix` / `change --bug-fix`），或经用户明确授权调整状态/模式 |
+| `W_OPEN_BUGS` | 存在未修复 Bug 即警告（标准模式且状态为“已完成”时同时报 `E_OPEN_BUGS_ON_COMPLETE` 错误） | 修复并验证或记录处理计划；`--strict` 下警告也失败 |
 | `E_BUG_FIX_UNVERIFIED` / `E_BUG_INVALID` | Bug 标为已修复但缺修复时间/修复内容/自动验证通过记录，或状态、编号、时间非法 | 通过 `bug fix`/`change --bug-fix` 正式修复；勿手改 bugs.json |
 | `W_RULES_SYNC` | `rules.md` AUTO 授权/文件夹区块与 `project.json` 不一致或标记缺失 | `mode`/`domain update` 触发同步；标记丢失时手工补回标记和内容 |
 | `W_OBJECTIVE_MISSING` | 尚未填写创作目标 | `snapshot --objective "..."` |
 | `W_STATUS_INCONSISTENT` | 状态为已完成，但进行中或阻塞列表仍非空 | 清理清单或修正状态 |
 | `W_UNREGISTERED_DIR` / `W_STRAY_ROOT_FILE` | 顶层文件夹未登记 / 根目录有未登记文件 | 文件夹用 `domain add` 或归位；根文件归位或 `allow-root` 登记原因 |
-| `W_GATE_OPEN` / `E_GATE_*` | 样张闸门未完成，或样张缺失、缺自检、缺批准、自主批准越权、批量记录不完整 | 按 `asset-sample-gate.md` 完成/放弃闸门；正式流程不会产生越权记录，勿手改 `asset_gate.json` 绕过 |
+| `E_DOMAIN_SCHEMA` | `project.json` 的 `domains` 为空或缺失，未登记任何内容文件夹 | 恢复/补全 `domains`（用 `init`/`domain add` 重建登记），勿手改坏结构 |
+| `E_DOMAIN_INVALID` | 某条 `domains` 记录为空、含 `/` 或 `\`、以 `.` 开头、等于系统管理文件夹、含 `..`、为绝对路径或重复 | 用 `domain add/update` 维护合法单层文件夹名并去重 |
+| `E_MISSING_DOMAIN` | 已在 `project.json` 登记的文件夹在项目根下不存在 | 恢复该文件夹，或修正登记使其与实际结构一致 |
+| `E_ROOT_IO` | 无法读取项目根目录（如无权限、路径不可访问） | 检查项目根路径与读取权限后重新运行 |
+| `W_GATE_OPEN` / `E_GATE_*` | 样张闸门未完成，或闸门记录异常。`E_GATE_*` 具体含：`E_GATE_STATUS`（记录格式异常或状态未知）、`E_GATE_APPROVAL_INVALID`（批准方式非法）、`E_GATE_SAMPLE_MISSING`、`E_GATE_REVIEW_MISSING`、`E_GATE_APPROVAL_MISSING`、`E_GATE_SELF_APPROVAL`、`E_GATE_BATCH_INCOMPLETE` | 按 `asset-sample-gate.md` 完成/放弃闸门；勿手改 `asset_gate.json` 绕过 |
 | `E_TEAM_UNCONFIRMED` | 已登记团队智能体/任务/Bug 派发，但需求完整性或预算未确认 | 先向用户确认，再 `team config --requirements yes --budget yes --note "..."` |
 | `E_TEAM_INVALID` | 智能体/任务编号为空或重复、缺角色/范围、任务状态非法、快照不完整 | 用 `team` 命令修正 |
-| `E_TEAM_SCOPE_VIOLATION` | 智能体范围重叠/嵌套、任务范围超出智能体范围、非负责智能体写快照、快照文件超出范围、Bug 关联任务归属他人 | 拆分范围或改派给正确智能体，不得越权（见 `agent-team.md`） |
-| `E_TEAM_BUG_ROUTE` | Bug 派发引用了不存在的 Bug/智能体/任务 | 修正派发记录或用 `team bug assign` 重新派发 |
+| `E_TEAM_SCOPE_VIOLATION` | 智能体范围重叠/嵌套、任务范围超出智能体范围、非负责智能体写快照、快照文件超出范围、Bug 关联任务归属他人或派发位置（文件/文件夹）不在智能体范围 | 拆分范围或改派给正确智能体，不得越权（见 `agent-team.md`） |
+| `E_TEAM_BUG_ROUTE` | Bug 派发引用了不存在的 Bug/智能体/任务，或 Bug 位置非法 | 修正派发记录或用 `team bug assign` 重新派发 |
 | `W_TEAM_SCOPE_MISSING` / `W_TEAM_SNAPSHOT_MISSING` | 专属范围路径尚不存在 / 任务已完成但无状态快照 | 创建目录或调整范围 / 让负责智能体提交 `team snapshot` |
-| `E_MISSING_FILE` / `E_BAD_JSON` / `E_STATE_SCHEMA` | 管理文件缺失、JSON 损坏或字段结构异常（含 `team.json`） | 从备份/历史恢复或按命令重新生成；先确认项目根与系统管理文件夹未移动 |
+| `E_MISSING_FILE` / `E_BAD_JSON` / `E_STATE_SCHEMA` | 管理文件缺失（`project.json`、`state.md`、`rules.md`、`tools.md`、`bugs.json`、`team.json` 等）、JSON 损坏或字段结构异常 | 从备份/历史恢复或按命令重新生成；先确认项目根与系统管理文件夹未移动 |
 
 > 新鲜度（`E_SNAPSHOT_STALE` 与 `W_VERIFICATION_STALE`）容差约 3 秒，避免同一秒内刚写入文件被误报；超过容忍窗口仍提示，说明快照/验证确实落后于文件修改。

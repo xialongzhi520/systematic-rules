@@ -100,9 +100,9 @@ CACHE_DIR_NAMES = {"__pycache__", "node_modules", "venv"}
 
 SCAN_SKIP_DIRS = {
     "__pycache__", "node_modules", "venv", "build", "dist",
-    "draft", "drafts", "sample", "samples",
+    "draft", "drafts", "sample", "samples", "process",
     "草稿", "过程", "构建", "样张",
-    "プロット", "草稿", "制作過程", "サンプル", "ビルド",
+    "プロット", "制作過程", "サンプル", "ビルド",
     "brouillons", "brouillon", "processus", "echantillons", "echantillon", "compilation",
 }
 
@@ -425,6 +425,11 @@ def resolve_pack(
     need_kind: bool = True,
 ) -> Dict[str, Any]:
     """根据 --lang / --lang-pack 解析语言包。内置仅中文/英文参考模板；其他语言用自定义语言包。"""
+    if not lang_raw or not str(lang_raw).strip():
+        raise WorkspaceError(
+            "必须显式传 --lang：新项目传用户首次发言的语言（zh/en，或其他语言代码配合 --lang-pack）；"
+            "--adopt 接管/继续已有工作文件夹时传当前工作文件夹已有语言"
+        )
     builtin = builtin_locales()
     if pack_path:
         custom_path = Path(pack_path).expanduser().resolve()
@@ -451,17 +456,14 @@ def resolve_pack(
         validate_pack(pack, kind if need_kind else None)
         return pack
 
-    if not lang_raw:
-        code = "zh"
-    else:
-        key = str(lang_raw).strip().lower()
-        code = locale_aliases().get(key)
-        if not code:
-            raise WorkspaceError(
-                f"语言「{lang_raw}」没有内置模板（内置仅提供中文 zh 与 English en 两个参考模板）。"
-                f"请参考 assets/locales/zh.json 或 en.json 生成该语言的语言包 JSON，"
-                f"再用 --lang {key or 'code'} --lang-pack <语言包.json> 初始化（结构见 references/language-packs.md）。"
-            )
+    key = str(lang_raw).strip().lower()
+    code = locale_aliases().get(key)
+    if not code:
+        raise WorkspaceError(
+            f"语言「{lang_raw}」没有内置模板（内置仅提供中文 zh 与 English en 两个参考模板）。"
+            f"请参考 assets/locales/zh.json 或 en.json 生成该语言的语言包 JSON，"
+            f"再用 --lang {key or 'code'} --lang-pack <语言包.json> 初始化（结构见 references/language-packs.md）。"
+        )
     pack = copy.deepcopy(builtin[code])
     validate_pack(pack, kind if need_kind else None)
     return pack
@@ -719,6 +721,26 @@ def _resolve_existing_file(root: Path, project: Dict[str, Any], raw: str, label:
     return posix
 
 
+def _is_root_allowed_name(project: Dict[str, Any], name: str) -> bool:
+    if "/" in name or "\\" in name:
+        return False
+    allowed_root = project.get("root_files_allowed") or {}
+    return any(name == pattern or fnmatch.fnmatchcase(name, pattern) for pattern in allowed_root)
+
+
+def _iter_allowed_root_files(root: Path, project: Dict[str, Any]) -> List[Path]:
+    """已登记的根目录文件（不含 README.md），用于单文件大文件任务的新鲜度检查。"""
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        return []
+    result: List[Path] = []
+    for entry in entries:
+        if entry.is_file() and entry.name != README_FILE and _is_root_allowed_name(project, entry.name):
+            result.append(entry)
+    return result
+
+
 def collect_locations(
     root: Path,
     project: Dict[str, Any],
@@ -736,9 +758,11 @@ def collect_locations(
         if name not in folders:
             folders.append(name)
     for item in files:
+        if _is_root_allowed_name(project, item):
+            continue
         top = item.split("/")[0]
         if top not in domain_paths(project):
-            raise WorkspaceError(f"文件不在已登记的文件夹内：{item}；请先用 domain add 登记该顶层文件夹")
+            raise WorkspaceError(f"文件不在已登记的文件夹内：{item}；请先用 domain add 登记该顶层文件夹，或用 allow-root 登记该根目录文件")
         if top not in folders:
             folders.append(top)
     return files, folders
@@ -831,6 +855,13 @@ def latest_content_change(root: Path, project: Dict[str, Any]) -> Tuple[float, O
     for item in collect_content_files(root, project):
         if item["mtime"] > latest[0]:
             latest = (item["mtime"], item["path"])
+    for entry in _iter_allowed_root_files(root, project):
+        try:
+            mtime = entry.stat().st_mtime
+        except OSError:
+            continue
+        if mtime > latest[0]:
+            latest = (mtime, entry.name)
     return latest
 
 
@@ -842,7 +873,9 @@ def latest_watch_change(root: Path, project: Dict[str, Any]) -> Tuple[float, Opt
         if not base.is_dir():
             continue
         for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = sorted(dn for dn in dirnames if not _skip_walk_dir(dn))
+            dirnames[:] = sorted(
+                dn for dn in dirnames if not _skip_walk_dir(dn) and not _is_generated_dir(dn)
+            )
             for filename in sorted(filenames):
                 if filename.startswith("."):
                     continue
@@ -853,6 +886,13 @@ def latest_watch_change(root: Path, project: Dict[str, Any]) -> Tuple[float, Opt
                     continue
                 if mtime > latest[0]:
                     latest = (mtime, path.relative_to(root).as_posix())
+    for entry in _iter_allowed_root_files(root, project):
+        try:
+            mtime = entry.stat().st_mtime
+        except OSError:
+            continue
+        if mtime > latest[0]:
+            latest = (mtime, entry.name)
     sysdir = project.get("system_dir", "")
     for extra in (PROJECT_FILE, RULES_FILE, GATE_FILE, BUGS_FILE, TEAM_FILE):
         path = root / sysdir / extra
@@ -880,9 +920,10 @@ def _should_skip_scan_dir(name: str) -> bool:
 
 def scan_placeholders(root: Path, project: Dict[str, Any]) -> List[Dict[str, Any]]:
     hits: List[Dict[str, Any]] = []
+    sample_dir = str(project.get("sample_dir") or "").replace("\\", "/").strip("/")
     for domain in project.get("domains") or []:
         folder = str(domain.get("path", ""))
-        if _is_generated_dir(folder):
+        if _is_generated_dir(folder) or _should_skip_scan_dir(folder):
             continue
         base = root / folder
         if not base.is_dir():
@@ -893,6 +934,10 @@ def scan_placeholders(root: Path, project: Dict[str, Any]) -> List[Dict[str, Any
                 if filename.startswith("."):
                     continue
                 path = Path(dirpath) / filename
+                if sample_dir:
+                    rel_candidate = path.relative_to(root).as_posix()
+                    if rel_candidate == sample_dir or rel_candidate.startswith(sample_dir + "/"):
+                        continue
                 if path.suffix.lower() not in TEXT_EXTENSIONS:
                     continue
                 try:
@@ -1873,6 +1918,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     write_json(sysdir / PROJECT_FILE, project)
     write_json(sysdir / BUGS_FILE, bugs)
     write_json(sysdir / TEAM_FILE, team)
+    write_json(sysdir / GATE_FILE, gate)
     write_json(sysdir / STATE_FILE, state)
     write_text(sysdir / STATE_MD, render_state_md(root, project, state, gate, bugs, team))
     write_text(sysdir / TOOLS_FILE, render_tools_md(project, state))
@@ -2217,7 +2263,7 @@ def perform_change(
             raise WorkspaceError(f"未找到 Bug：{bid}")
         if bug_map[bid].get("status") != "open":
             raise WorkspaceError(f"Bug {bid} 当前不是未修复状态，无法再次修复")
-    if not folders:
+    if not folders and not files:
         raise WorkspaceError("改动记录缺少位置：请用 --file 或 --folder 指明所在文件夹")
 
     verification = compute_verification(
@@ -3643,14 +3689,16 @@ def cmd_team_bug_assign(args: argparse.Namespace) -> int:
                 f"越权：任务 {task_id} 归属智能体 {task.get('agent_id')}，不能派给 {agent['id']}"
             )
     bug_files = [str(f) for f in bug.get("files") or []]
+    bug_folders = [str(f).strip("/") for f in bug.get("folders") or []]
     agent_scopes = [str(s) for s in agent.get("scopes") or []]
-    if bug_files:
+    scope_targets = bug_files or bug_folders
+    if scope_targets:
         out_of_scope = [
-            f for f in bug_files if not any(_path_within(f, a_scope) for a_scope in agent_scopes)
+            t for t in scope_targets if not any(_path_within(t, a_scope) for a_scope in agent_scopes)
         ]
         if out_of_scope:
             raise WorkspaceError(
-                f"越权：Bug {bug_id} 涉及文件不在智能体 {agent['id']} 的专属范围（{', '.join(agent_scopes)}）内："
+                f"越权：Bug {bug_id} 涉及的位置不在智能体 {agent['id']} 的专属范围（{', '.join(agent_scopes)}）内："
                 f"{', '.join(out_of_scope)}；请派给负责该范围的智能体"
             )
     now = iso_now()
@@ -3943,6 +3991,10 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
             "用户明确同意后用 --confirm-user \"<用户确认原话>\" 重新运行；用户长时间未回复则不要清理。"
         )
 
+    if os.name != "nt":
+        raise WorkspaceError(
+            "当前系统不支持移入回收站（仅 Windows 支持）；为避免误删，已中止清理：未生成压缩包、未改动任何文件"
+        )
     parts = _write_cleanup_archives(files, archive_path, part_mb)
     part_names = [part_path.relative_to(root).as_posix() for part_path, _names in parts]
     _move_to_recycle_bin([target for _rel, target in targets])
@@ -4332,7 +4384,7 @@ def evaluate_workspace(
         "changes": len(state.get("changes") or []),
     }
 
-    # 1. 快照/工具清单渲染一致性与留痕（待刷新时跳过）
+    # 1. 快照/工具清单渲染一致性与留痕（state.md 待刷新时跳过；tools.md 刷新逻辑不会重写，始终检查）
     if not pending_refresh:
         try:
             expected_state_md = render_state_md(root, project, state, gate, bugs, team)
@@ -4341,13 +4393,13 @@ def evaluate_workspace(
                 err("E_STATE_MD_MISMATCH", f"{sysdir}/{STATE_MD} 与 {STATE_FILE} 渲染结果不一致（或文件索引已变化），请运行 workspace.py change / verify / snapshot 刷新快照")
         except Exception as exc:  # noqa: BLE001
             err("E_STATE_SCHEMA", f"快照字段异常：{exc}")
-        try:
-            expected_tools_md = render_tools_md(project, state)
-            tools_md_path = syspath / TOOLS_FILE
-            if tools_md_path.is_file() and read_text(tools_md_path).rstrip("\n") != expected_tools_md.rstrip("\n"):
-                err("E_TOOLS_MD_MISMATCH", f"{sysdir}/{TOOLS_FILE} 与 {STATE_FILE} 不一致，请用 workspace.py tool 重新登记工具")
-        except Exception as exc:  # noqa: BLE001
-            err("E_STATE_SCHEMA", f"工具清单字段异常：{exc}")
+    try:
+        expected_tools_md = render_tools_md(project, state)
+        tools_md_path = syspath / TOOLS_FILE
+        if tools_md_path.is_file() and read_text(tools_md_path).rstrip("\n") != expected_tools_md.rstrip("\n"):
+            err("E_TOOLS_MD_MISMATCH", f"{sysdir}/{TOOLS_FILE} 与 {STATE_FILE} 不一致，请用 workspace.py tool 重新登记工具")
+    except Exception as exc:  # noqa: BLE001
+        err("E_STATE_SCHEMA", f"工具清单字段异常：{exc}")
 
     # 2. 文件夹完整性
     domains = project.get("domains") or []
@@ -4540,7 +4592,7 @@ def evaluate_workspace(
             "W_OPEN_BUGS",
             f"仍有 {len(open_for_warning)} 个未修复 Bug：" + "、".join(str(b.get("id")) for b in open_for_warning),
         )
-        if project.get("quality_mode") == "standard" and state.get("status") == "completed" and not verification_pending:
+        if project.get("quality_mode") == "standard" and state.get("status") == "completed":
             err(
                 "E_OPEN_BUGS_ON_COMPLETE",
                 f"标准模式下状态为已完成，但仍有 {len(open_for_warning)} 个未修复 Bug；请先修复并通过自动验证",
@@ -4715,6 +4767,7 @@ def evaluate_workspace(
         if not snaps and task.get("status") == "done":
             warn("W_TEAM_SNAPSHOT_MISSING", f"任务 {tid} 已标记完成但没有任何智能体状态快照")
     seen_routed_bugs: set = set()
+    bug_by_id = {one_line(b.get("id", "")): b for b in all_bugs if isinstance(b, dict)}
     for route in team_routes:
         bug_id = one_line(route.get("bug_id", ""))
         agent_id = one_line(route.get("agent_id", ""))
@@ -4724,6 +4777,22 @@ def evaluate_workspace(
             err("E_TEAM_BUG_ROUTE", f"Bug 派发记录引用了不存在的 Bug：{bug_id or '（空）'}")
         if agent_id not in agent_scopes_map:
             err("E_TEAM_BUG_ROUTE", f"Bug {bug_id} 派发的智能体不存在：{agent_id or '（空）'}")
+        if bug_id in bug_by_id and agent_id in agent_scopes_map:
+            routed_bug = bug_by_id[bug_id]
+            loc_targets = [str(f) for f in routed_bug.get("files") or []] or [
+                str(f).strip("/") for f in routed_bug.get("folders") or []
+            ]
+            for raw_loc in loc_targets:
+                try:
+                    rel_loc, _ = normalize_rel(root, project, raw_loc, must_exist=False, label="Bug 位置")
+                except WorkspaceError as exc:
+                    err("E_TEAM_BUG_ROUTE", f"Bug {bug_id} 派发记录的位置非法：{exc}")
+                    continue
+                if not any(_path_within(rel_loc, s) for s in agent_scopes_map[agent_id]):
+                    err(
+                        "E_TEAM_SCOPE_VIOLATION",
+                        f"Bug {bug_id} 派发给 {agent_id}，但位置「{rel_loc}」不在其专属范围（禁止越权）",
+                    )
         if task_id:
             if task_id not in task_map:
                 err("E_TEAM_BUG_ROUTE", f"Bug {bug_id} 派发关联的任务不存在：{task_id}")
@@ -4850,7 +4919,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--name", required=True, help="项目或作品名称")
     p.add_argument("--kind", default=None, help="作品类型：不使用 --plan 时仅支持 novel（小说）/ game（游戏）/ general（通用创作）；使用 --plan 时可省略或用任意自定义名称")
     p.add_argument("--plan", default=None, help="需求定制的文件夹规划 JSON（label/domains/optional/rules/pending；不限创作类型，如建模、作文、数学计算、教育视频、各类玩法游戏）")
-    p.add_argument("--lang", default=None, help="语言代码（zh/en 或中文/English 等别名；新项目=用户首次发言语言并锁定，后续语言变化不改名；--adopt 接管已有内容时=当前工作文件夹已有内容的语言，新建沿用且不改已有文件夹名）；其他语言配合 --lang-pack")
+    p.add_argument("--lang", default=None, help="语言代码（必填；zh/en 或中文/English 等别名；新项目=用户首次发言语言并锁定，后续语言变化不改名；--adopt 接管已有内容时=当前工作文件夹已有内容的语言，新建沿用且不改已有文件夹名）；其他语言配合 --lang-pack")
     p.add_argument("--lang-pack", dest="lang_pack", default=None, help="其他语言的自定义语言包 JSON 文件（参考 assets/locales/zh.json 或 en.json 生成；结构见 references/language-packs.md）")
     p.add_argument("--objective", default="", help="创作目标与验收范围")
     p.add_argument("--mode", choices=["standard", "casual"], default="standard", help="质量模式：standard=以更好的结果为导向（默认，严谨认真、尽可能完整准确可用），casual=用户明确授权可随意")
@@ -5083,7 +5152,7 @@ def build_parser() -> argparse.ArgumentParser:
     ts.add_argument("--json", dest="json_output", action="store_true", help="输出 team.json 内容")
     ts.set_defaults(func=cmd_team_status)
 
-    p = sub.add_parser("cleanup", help="交付阶段清理碎片/测试文件：必须用户确认（宜开始时提前问清）→ 压缩（过大分卷）→ 移入回收站")
+    p = sub.add_parser("cleanup", help="交付阶段清理碎片/测试文件：必须用户确认（宜开始时提前问清）→ 压缩（过大分卷）→ 移入回收站（目前仅 Windows 支持移入回收站）")
     p.add_argument("root", help="项目根目录")
     p.add_argument("--target", action="append", required=True, metavar="路径", help="待清理的项目内文件或文件夹相对路径（可重复）")
     p.add_argument("--confirm-user", dest="confirm_user", default="", help="用户明确同意清理的原话（开始时已问清的可用当时答复）；未提供时拒绝清理并提示先询问用户")

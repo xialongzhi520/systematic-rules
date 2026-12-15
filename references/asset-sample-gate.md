@@ -9,11 +9,11 @@
 - **素材族**：同一用途、同一风格、同一生成管线的一类素材，如“角色立绘”“场景背景”“封面”“UI 图标”“技能音效”。不同族分开登记、各自过闸。
 - **样张**：某个素材族在批量前先只生成的 **1 张**代表性样本；用于验证提示词、风格、尺寸、一致性与工具输出质量。
 - **批量**：以获批样张为基准生成的多件素材（或正式成品生成）。批准前不得开始批量。
-- **样张文件夹（`sample_dir`）**：在 `init` 时按首次用户语言确定，记录于 `project.json` 的 `sample_dir`：
-  - 中文（内置参考模板 `zh.json`）：`素材/样张/`
-  - English（内置参考模板 `en.json`）：`assets/samples/`
-  - 其他语言：用参考模板生成的自定义语言包之 `<asset_root>/<sample_dirname>/`（如韩语 `리소스/샘플/`）
-  - 使用 `--plan` 定制文件夹：以规划中实际创建的素材/样张文件夹为准（可在 `project.json` 的 `sample_dir` 查看）
+- **样张文件夹（`sample_dir`）**：记录于 `project.json` 的 `sample_dir`，默认取所用语言包的 `<asset_root>/<sample_dirname>/`：
+  - 中文参考模板 `zh.json`：`素材/样张/`
+  - English 参考模板 `en.json`：`assets/samples/`
+  - 其他语言：按参考模板生成的自定义语言包之 `<asset_root>/<sample_dirname>/`（如韩语 `리소스/샘플/`）
+  - 使用 `--plan` 定制文件夹时若未创建 `sample_dir` 对应文件夹，请在首次生成样张前创建它（或在 `rules.md` 第 6 节登记替代的样张文件夹）；样张文件夹随首次使用创建即可
   样张不混入正式成品文件夹；样张文件夹本身也使用项目语言命名（如中文项目不可用 `assets/samples/`）。
 - **适用触发**：
   - 需要生成多个同类素材（2 件及以上，或同一模板/提示词族的成组素材）时必须先过样张闸门。
@@ -231,12 +231,12 @@ workspace.py verify <项目根>
 # 1. 记录自主授权（质量仍为标准模式）
 workspace.py mode <项目根> --autonomy self_direct --evidence "用户说：随意发挥自行创作，不需要我给建议"
 # 2. 样张 v1 自检未通过 → 重做 v2 → 自检通过
-workspace.py gate sample <项目根> --family "角色立绘" --path "素材/样张/主角-v1.png" --tool "ImageGen" --prompt "..." --notes "第 1 张样张"
-workspace.py gate review <项目根> --family "角色立绘" --result fail --notes "服装与人物档不符、手部异常"
-workspace.py gate sample <项目根> --family "角色立绘" --path "素材/样张/主角-v2.png" --tool "ImageGen" --prompt "..." --notes "第 2 张样张"
-workspace.py gate review <项目根> --family "角色立绘" --result pass --notes "人物特征、服装、比例、尺寸、手部与无水印全部通过"
+workspace.py gate sample <项目根> --family "主角立绘" --path "素材/样张/主角-v1.png" --tool "ImageGen" --prompt "..." --notes "第 1 张样张"
+workspace.py gate review <项目根> --family "主角立绘" --result fail --notes "服装与人物档不符、手部异常"
+workspace.py gate sample <项目根> --family "主角立绘" --path "素材/样张/主角-v2.png" --tool "ImageGen" --prompt "..." --notes "第 2 张样张"
+workspace.py gate review <项目根> --family "主角立绘" --result pass --notes "人物特征、服装、比例、尺寸、手部与无水印全部通过"
 # 3. 不问用户、不等待，直接自主批准
-workspace.py gate approve <项目根> --family "主角立绘" --via self --evidence "用户已授权自行决定（原话：随意发挥自行创作，不需要我给建议）；v2 逐项复核通过"
+workspace.py gate approve <项目根> --family "主角立绘" --via self --evidence "用户已授权自行决定并已明确同意使用 AIGC（原话：随意发挥自行创作，不需要我给建议）；v2 逐项复核通过"
 # 4. 检查并批量 12 张 → 抽检 → 登记 → 自动验证
 workspace.py gate check <项目根> --family "主角立绘"
 workspace.py gate batch-done <项目根> --family "主角立绘" --count 12 --checked "12 张全部打开正常；与 v2 样张风格、比例、服装、配色一致；无畸形、乱码、水印；命名规范" --outputs "素材/角色/主角立绘/"
@@ -258,4 +258,5 @@ workspace.py verify <项目根>
 - 样张文件被删除/移动而 `asset_gate.json` 仍登记旧路径 → `E_GATE_SAMPLE_MISSING`：恢复文件或按正确流程重走。
 - 已批准/批量状态缺少自检通过、批准依据，或在非自主授权下出现 `via=self` 批准 → `E_GATE_REVIEW_MISSING` / `E_GATE_APPROVAL_MISSING` / `E_GATE_SELF_APPROVAL`。
 - `batch_completed` 缺少有效数量或 `checked` 结论 → `E_GATE_BATCH_INCOMPLETE`。
+- 素材族记录格式异常或状态不在合法枚举内 → `E_GATE_STATUS`；批准记录 `via` 既不是 `user` 也不是 `self` → `E_GATE_APPROVAL_INVALID`（通常是被手工篡改，勿手改 `asset_gate.json`，按流程重新过闸）。
 - 任何 `gate` 写操作都会按项目语言自动刷新快照、更新 `state.md` 的闸门表并追加 changelog；样张/批量成品落盘后请运行 `verify`（如需登记产物再用 `snapshot --artifact ...`），最后 `audit` 确认无错误与未处理警告。
