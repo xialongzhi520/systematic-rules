@@ -37,6 +37,17 @@ GATE_FILE = "asset_gate.json"
 TEAM_FILE = "team.json"
 TEAM_SCHEMA_VERSION = 1
 README_FILE = "README.md"
+REQUIRED_MANAGEMENT_FILES = (
+    PROJECT_FILE,
+    STATE_FILE,
+    STATE_MD,
+    RULES_FILE,
+    TOOLS_FILE,
+    CHANGELOG_FILE,
+    BUGS_FILE,
+    TEAM_FILE,
+    GATE_FILE,
+)
 
 AUTH_START = "<!-- AUTO:AUTH:START -->"
 AUTH_END = "<!-- AUTO:AUTH:END -->"
@@ -2182,6 +2193,13 @@ def compute_verification(
         verification_pending=True,
         pending_fix_ids=pending_fix_ids,
     )
+    sysdir = str(project.get("system_dir", ""))
+    for filename in REQUIRED_MANAGEMENT_FILES:
+        if not (root / sysdir / filename).is_file():
+            audit_res["errors"].append(
+                {"code": "E_MISSING_FILE", "message": f"缺少管理文件：{sysdir}/{filename}"}
+            )
+    audit_res["ok"] = not audit_res["errors"]
     checks = run_checks(root, project)
     passed = bool(audit_res["ok"]) and all(c["status"] == "passed" for c in checks)
     return {
@@ -3691,7 +3709,7 @@ def cmd_team_bug_assign(args: argparse.Namespace) -> int:
     bug_files = [str(f) for f in bug.get("files") or []]
     bug_folders = [str(f).strip("/") for f in bug.get("folders") or []]
     agent_scopes = [str(s) for s in agent.get("scopes") or []]
-    scope_targets = bug_files or bug_folders
+    scope_targets = list(dict.fromkeys(bug_files + bug_folders))
     if scope_targets:
         out_of_scope = [
             t for t in scope_targets if not any(_path_within(t, a_scope) for a_scope in agent_scopes)
@@ -3969,7 +3987,9 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
             raise WorkspaceError(f"压缩包不能放在待清理目标内：{rel_archive}")
     if archive_path.exists():
         raise WorkspaceError(f"压缩包已存在：{rel_archive}；请换一个 --archive 名称")
-    part_mb = max(0, int(args.part_size_mb or 0))
+    if args.part_size_mb is not None and int(args.part_size_mb) < 0:
+        raise WorkspaceError("--part-size-mb 不能为负数（0 表示不分卷）")
+    part_mb = int(args.part_size_mb or 0)
 
     if args.dry_run:
         print(f"[预演] 将清理 {len(files)} 个文件，共 {total_size} 字节：")
@@ -4010,8 +4030,13 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
         kept_artifacts.append(item)
     state["artifacts"] = kept_artifacts
 
-    is_zh = str(project.get("lang", "")).lower().startswith("zh")
-    if is_zh:
+    ui = project_ui(project)
+    summary_template = ui.get("cleanup_summary")
+    if isinstance(summary_template, str) and summary_template.strip():
+        summary_text = summary_template.format(
+            count=len(files), parts=len(parts), archives=", ".join(part_names)
+        )
+    elif str(project.get("lang", "")).lower().startswith("zh"):
         summary_text = (
             f"清理 {len(files)} 个碎片/测试文件：已压缩为 {len(parts)} 个压缩包（{', '.join(part_names)}）并移入回收站"
         )
@@ -4456,10 +4481,16 @@ def evaluate_workspace(
 
     content_files = collect_content_files(root, project)
     stats["files"] = len(content_files)
+    verify_files = [{"path": item["path"], "mtime": item["mtime"]} for item in content_files]
+    for entry in _iter_allowed_root_files(root, project):
+        try:
+            verify_files.append({"path": entry.name, "mtime": entry.stat().st_mtime})
+        except OSError:
+            continue
     standard_completed = (
         project.get("quality_mode") == "standard" and state.get("status") == "completed"
     )
-    if content_files and not pending_refresh and not verification_pending:
+    if verify_files and not pending_refresh and not verification_pending:
         lv = state.get("last_verification")
         lv_ts: Optional[float] = None
         if isinstance(lv, dict) and lv.get("at"):
@@ -4467,7 +4498,7 @@ def evaluate_workspace(
                 lv_ts = parse_iso(str(lv.get("at"))).timestamp()
             except Exception:  # noqa: BLE001
                 lv_ts = None
-        latest_file = max(content_files, key=lambda item: item["mtime"])
+        latest_file = max(verify_files, key=lambda item: item["mtime"])
         if lv_ts is None:
             warn(
                 "W_VERIFICATION_STALE",
@@ -4779,7 +4810,7 @@ def evaluate_workspace(
             err("E_TEAM_BUG_ROUTE", f"Bug {bug_id} 派发的智能体不存在：{agent_id or '（空）'}")
         if bug_id in bug_by_id and agent_id in agent_scopes_map:
             routed_bug = bug_by_id[bug_id]
-            loc_targets = [str(f) for f in routed_bug.get("files") or []] or [
+            loc_targets = [str(f) for f in routed_bug.get("files") or []] + [
                 str(f).strip("/") for f in routed_bug.get("folders") or []
             ]
             for raw_loc in loc_targets:
@@ -4813,7 +4844,7 @@ def _finish_audit(
     stats: Dict[str, Any],
     args: argparse.Namespace,
 ) -> int:
-    strict_fail = bool(args.strict and warnings and not errors)
+    strict_fail = bool(args.strict and warnings)
     ok = not errors and not (args.strict and warnings)
     result = {
         "ok": ok,
@@ -4848,7 +4879,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         )
         return _finish_audit(root, errors, warnings, stats, args)
     syspath = root / sysdir
-    required = [PROJECT_FILE, STATE_FILE, STATE_MD, RULES_FILE, TOOLS_FILE, CHANGELOG_FILE, BUGS_FILE, TEAM_FILE]
+    required = list(REQUIRED_MANAGEMENT_FILES)
     for filename in required:
         if not (syspath / filename).is_file():
             errors.append({"code": "E_MISSING_FILE", "message": f"缺少管理文件：{sysdir}/{filename}"})

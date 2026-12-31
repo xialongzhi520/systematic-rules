@@ -275,7 +275,7 @@ workspace.py snapshot <项目根> [--phase ...] [--status in_progress|blocked|co
 | `E_TOOLS_MD_MISMATCH` | `tools.md` 与快照工具扫描不一致（`verify`/`change` 也会检查） | 用 `tool` 命令重新登记 |
 | `E_TRACE_MISMATCH` / `E_TRACE_EMPTY` / `E_TRACE_BAD` | changelog 记录与快照 revision/时间不一致、为空或末行非法 | 用会刷新状态的命令（如 `verify`）重新同步；末行损坏时修复为合法历史，不要删除全部历史 |
 | `E_ARTIFACT_MISSING` | 产物登记路径已不存在或非法（重命名/删除后未更新） | `snapshot --forget-artifact <旧路径> --artifact <新路径>#状态` 后刷新 |
-| `W_VERIFICATION_STALE` / `E_VERIFICATION_STALE_ON_COMPLETE` | 内容文件在上次自动验证之后新增/修改，或从未验证；标准模式下状态为“已完成”时升级为错误 | 运行 `change`（改文件时）或 `verify` |
+| `W_VERIFICATION_STALE` / `E_VERIFICATION_STALE_ON_COMPLETE` | 内容文件（含已登记根目录文件）在上次自动验证之后新增/修改，或从未验证；标准模式下状态为“已完成”时升级为错误 | 运行 `change`（改文件时）或 `verify` |
 | `W_VERIFICATION_FAILED` / `E_VERIFICATION_FAILED_ON_COMPLETE` | 最近一次自动验证未通过；标准模式下状态为“已完成”时升级为错误 | 查看 `state.md` 最近验证/`state.json.last_verification` 的错误与失败检查输出，修正后 `verify` 或 `change` |
 | `E_TOOL_SCAN_MISSING` | 尚未登记工具扫描 | 先实际扫描，再 `tool --add ...` 登记 |
 | `E_PLACEHOLDER` / `W_PLACEHOLDER` | 检测到 TODO/FIXME/TBD/待补/占位符等标记（标准模式为错误，随意模式为警告；草稿/样张/构建等跳过目录除外） | 补完内容并再次验证；确为随意草稿时按授权用 `mode --mode casual --evidence "..."` |
@@ -296,6 +296,6 @@ workspace.py snapshot <项目根> [--phase ...] [--status in_progress|blocked|co
 | `E_TEAM_SCOPE_VIOLATION` | 智能体范围重叠/嵌套、任务范围超出智能体范围、非负责智能体写快照、快照文件超出范围、Bug 关联任务归属他人或派发位置（文件/文件夹）不在智能体范围 | 拆分范围或改派给正确智能体，不得越权（见 `agent-team.md`） |
 | `E_TEAM_BUG_ROUTE` | Bug 派发引用了不存在的 Bug/智能体/任务，或 Bug 位置非法 | 修正派发记录或用 `team bug assign` 重新派发 |
 | `W_TEAM_SCOPE_MISSING` / `W_TEAM_SNAPSHOT_MISSING` | 专属范围路径尚不存在 / 任务已完成但无状态快照 | 创建目录或调整范围 / 让负责智能体提交 `team snapshot` |
-| `E_MISSING_FILE` / `E_BAD_JSON` / `E_STATE_SCHEMA` | 管理文件缺失（`project.json`、`state.md`、`rules.md`、`tools.md`、`bugs.json`、`team.json` 等）、JSON 损坏或字段结构异常 | 从备份/历史恢复或按命令重新生成；先确认项目根与系统管理文件夹未移动 |
+| `E_MISSING_FILE` / `E_BAD_JSON` / `E_STATE_SCHEMA` | 管理文件缺失（`project.json`、`state.json`、`state.md`、`rules.md`、`tools.md`、`bugs.json`、`asset_gate.json`、`team.json`、`changelog.jsonl` 等）、JSON 损坏或字段结构异常（`audit`、`verify`、`change` 都会检查管理文件是否缺失） | 从备份/历史恢复或按命令重新生成；先确认项目根与系统管理文件夹未移动 |
 
 > 新鲜度（`E_SNAPSHOT_STALE` 与 `W_VERIFICATION_STALE`）容差约 3 秒，避免同一秒内刚写入文件被误报；超过容忍窗口仍提示，说明快照/验证确实落后于文件修改。

@@ -257,6 +257,7 @@
     "approval_user": "User approved",
     "approval_self": "Self-approved",
     "fix_change_summary": "Fix {id}: {title}",
+    "cleanup_summary": "Cleaned {count} fragment/test file(s): archived into {parts} zip part(s) ({archives}) and moved to the Recycle Bin",
     "readme": {
       "link_state": "State snapshot",
       "link_rules": "Rulebook",

@@ -258,6 +258,7 @@
     "approval_user": "用户确认",
     "approval_self": "自主批准",
     "fix_change_summary": "修复 {id}：{title}",
+    "cleanup_summary": "清理 {count} 个碎片/测试文件：已压缩为 {parts} 个压缩包（{archives}）并移入回收站",
     "readme": {
       "link_state": "状态快照",
       "link_rules": "规则清单",
