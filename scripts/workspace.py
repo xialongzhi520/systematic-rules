@@ -3556,7 +3556,7 @@ def cmd_team_task_add(args: argparse.Namespace) -> int:
     )
     print(f"任务已分配给专属智能体（原负责智能体，修订 {revision}）：{task_id}「{title}」→ {agent['id']}")
     print(f"任务范围（不得超出该智能体专属范围）：{', '.join(scopes)}")
-    print("主代理只负责审核与拼接，不自行改动该任务；不满意时用 team task status --status changes_requested 发回原负责智能体重新设计或修改，由负责智能体用 team snapshot 提交状态快照并同步到 state.md。")
+    print("主代理负责策划、审核、传话协调与拼接，不代替专属智能体改动该任务；不满意时用 team task status --status changes_requested 发回原负责智能体重新设计或修改，由负责智能体用 team snapshot 提交状态快照并同步到 state.md。")
     return 0
 
 
