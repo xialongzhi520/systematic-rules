@@ -3443,7 +3443,7 @@ def cmd_team_agent_add(args: argparse.Namespace) -> int:
     scopes = _team_scope_list(root, project, getattr(args, "scope", None), "智能体专属范围")
     if not scopes:
         raise WorkspaceError(
-            "--scope 至少提供一个专属范围路径（项目内文件夹或文件），智能体不可越权查看范围外文件"
+            "--scope 至少提供一个专属范围路径（项目内文件夹或文件），专属范围是写入/产出与快照归属范围，不可越权改动范围外文件"
         )
     for other in team.get("agents") or []:
         if not isinstance(other, dict):
@@ -3578,7 +3578,7 @@ def cmd_team_snapshot(args: argparse.Namespace) -> int:
     for rel in files:
         if not any(_path_within(rel, a_scope) for a_scope in agent_scopes):
             raise WorkspaceError(
-                f"越权：文件「{rel}」不在智能体 {agent_id} 的专属范围（{', '.join(agent_scopes)}）内，不能查看或改动；"
+                f"越权：文件「{rel}」不在智能体 {agent_id} 的专属范围（{', '.join(agent_scopes)}）内，不能写入或登记；"
                 "请仅登记自己范围内的文件"
             )
     status = args.status
@@ -5098,7 +5098,7 @@ def build_parser() -> argparse.ArgumentParser:
     tc.add_argument("--note", default="", help="确认说明（预算范围、用户答复等；预算充足/无上限请注明，允许充分探索、试验、对比、重构与多轮优化）")
     tc.set_defaults(func=cmd_team_config)
 
-    ta = tsub.add_parser("agent", help="管理团队专属智能体（原本负责该项目/模块的智能体）及其专属范围（范围互不重叠，禁止越权）")
+    ta = tsub.add_parser("agent", help="管理团队专属智能体（原本负责该项目/模块的智能体）及其写入/产出专属范围（范围互不重叠，不可越权改动）")
     tasub = ta.add_subparsers(dest="team_agent_command", required=True)
     taa = tasub.add_parser("add", help="登记一个专属智能体（原负责智能体）及其专属范围（须先完成 team config 确认）")
     taa.add_argument("root", help="项目根目录")
